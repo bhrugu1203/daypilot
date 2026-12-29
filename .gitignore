@@ -1,0 +1,14 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+.env
+.env.local
+*.log
+.DS_Store
+.secrets*
+SETUP-CODE.txt
+secrets/
+test-results
+e2e/shots
+.claude/
