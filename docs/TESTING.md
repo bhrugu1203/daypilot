@@ -21,3 +21,6 @@ With 10,000 items, each main screen opened in under a quarter of a second on thi
 - Apple Calendar, Scriptable and Shortcuts themselves. The data they receive was tested.
 - Real files from your bank. Sample files in the same layout were used.
 - Creating an account on the live site. That is yours to do; it was tested on this Mac only.
+
+## Live site
+After publishing, `node e2e/live.mjs` opened the live address in both engines at phone and Mac sizes, added an appointment on the device and, in Chromium, reopened with no connection. Private addresses refused visitors who were not signed in. No account was created.
