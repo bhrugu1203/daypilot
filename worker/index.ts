@@ -262,7 +262,7 @@ interface Dev { id: string; user_id: string; name: string; kind: string; endpoin
 interface Row { user_id: string; key: string; fire_at: number; title: string; body: string; url: string; target: string; attempts: number; sent_to: string }
 async function send(env: Env, d: Dev, n: { title: string; body: string; url: string; key: string; badge?: number }): Promise<{ ok: boolean; gone: boolean; why: string }> {
   try {
-    const nav = d.origin + n.url
+    const nav = d.origin + n.url + (n.key === 'test' ? '' : `${n.url.includes('?') ? '&' : '?'}rem=${encodeURIComponent(n.key)}`)
     // Safari shows this by itself ("declarative" push). Other browsers hand it to the service worker.
     const text = JSON.stringify({ web_push: 8030, notification: { title: n.title, body: n.body, navigate: nav, tag: n.key.slice(0, 120), silent: false, lang: 'en-US', dir: 'ltr', data: { url: nav, key: n.key } } })
     const r = await fetch(d.endpoint, { method: 'POST', body: await encrypt(d.p256dh, d.auth, text), headers: { authorization: await vapid(new URL(d.endpoint).origin, env.VAPID_PUBLIC, env.VAPID_PRIVATE), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '43200', urgency: 'high', topic: (await sha64(n.key)).slice(0, 32) } })

@@ -12,3 +12,4 @@ secrets/
 test-results
 e2e/shots
 .claude/
+e2e/.state

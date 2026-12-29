@@ -25,7 +25,7 @@ export function Quick({ s }: { s: SheetState }) {
     change(`Added ${name}`, x => x.put(r), { act: { label: 'Open', run: () => sheet(formFor(p.kind), { id: r.id, occ: 'date' in r ? r.date : undefined }) } }); shut(s.id)
   }
   return <Sheet id={s.id} title="Quick Add" save={{ label: p?.kind === 'find' ? 'Find' : need ? 'Next' : 'Add', run: finish, off: !p }} dirty={false}>
-    <input ref={ref} className="quick-in" autoFocus value={t} onChange={e => { setT(e.target.value); if (!e.target.value) setFix({}) }} placeholder="Type it like you would say it" aria-label="What do you want to add?" autoComplete="off" autoCapitalize="sentences" enterKeyHint="done" maxLength={500} />
+    <input ref={ref} className="quick-in" autoFocus data-af value={t} onChange={e => { setT(e.target.value); if (!e.target.value) setFix({}) }} placeholder="Type it like you would say it" aria-label="What do you want to add?" autoComplete="off" autoCapitalize="sentences" enterKeyHint="done" maxLength={500} />
     {!p && <><div className="chips">{([['event', 'Appointment', 'calendar'], ['task', 'Task', 'tasks'], ['bill', 'Bill', 'receipt'], ['subscription', 'Subscription', 'repeat'], ['income', 'Payday', 'wallet'], ['note', 'Note', 'note']] as const).map(([k, l, i]) => <Btn key={k} icon={i} kind="soft sm" onClick={() => { shut(s.id); sheet(formFor(k), { kind: k, date: s.p.date }) }}>{l}</Btn>)}</div>
       <div className="group"><h3>Try one of these</h3><div className="ex">{EX.map(e => <button type="button" key={e} onClick={() => { setT(e); ref.current?.focus() }}>{e}</button>)}</div></div></>}
     {p && p.kind !== 'find' && <div className="preview" aria-live="polite">

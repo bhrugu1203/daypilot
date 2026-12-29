@@ -82,7 +82,7 @@ export function SearchSheet({ s }: P) {
   }), [q, ty, c, from, to, pr, state])
   const openIt = (r: AnyRec, d?: string) => { if (r.type === 'category') { setC(r.id); setQ(''); return } if (r.type === 'txn') { shut(s.id); return go('money', { tab: 'bank' }) } openRec(r.id, r.type === 'event' && r.rule ? undefined : d) }
   return <Sheet id={s.id} title="Search" wide>
-    <div className="search"><Ic n="search" s={18} /><input autoFocus type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Appointments, tasks, bills, notes" aria-label="Search" /></div>
+    <div className="search"><Ic n="search" s={18} /><input autoFocus data-af type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Appointments, tasks, bills, notes" aria-label="Search" /></div>
     <details className="more"><summary>Filters{(ty || c || from || to || pr || state) ? ' on' : ''}<Ic n="down" s={17} /></summary><Rows>
       <Row label="Type"><select value={ty} onChange={e => setTy(e.target.value)}><option value="">Everything</option>{TYPES.map(x => <option key={x[0]} value={x[0]}>{x[1]}</option>)}</select></Row>
       <Row label="Category"><select value={c} onChange={e => setC(e.target.value)}><option value="">Any</option>{all('category').map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Row>
