@@ -125,5 +125,5 @@ async function pass(n) {
 // Runs work side by side, each with its own server and database.
 if (process.env.PORT) { const o = await pass(first); console.log('RESULT ' + JSON.stringify(o)); process.exit(0) }
 const todo = Array.from({ length: only }, (_, i) => first + i), out = [], worker = async () => { for (let n; (n = todo.shift());) { let t = ''; await new Promise(r => { const c = spawn(process.execPath, ['e2e/run.mjs', '1', String(n)], { env: { ...process.env, PORT: String(8800 + n) } }); c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d); c.on('close', r) }); const m = t.match(/RESULT (.*)/); console.log(t.replace(/RESULT .*\n?/, '').trimEnd()); out.push(m ? JSON.parse(m[1]) : { n, total: 0, bad: ['did not finish'] }) } }
-await Promise.all(Array.from({ length: 4 }, worker))
+await Promise.all(Array.from({ length: 5 }, worker))
 console.log('\n' + out.sort((a, b) => a.n - b.n).map(o => `Run ${o.n}: ${o.bad.length ? 'PROBLEMS: ' + o.bad.join(', ') : 'all ' + o.total + ' passed'}`).join('\n')); process.exit(out.some(o => o.bad.length) ? 1 : 0)
