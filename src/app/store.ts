@@ -53,7 +53,17 @@ export const hideToast = () => { toast.now = null; bump() }
 let onChange = () => {}
 export const whenChanged = (f: () => void) => { onChange = f }
 
-const write = (list: Row[], gone: string[] = []) => run('records', 'readwrite', o => { for (const r of list) o.put(r); for (const g of gone) o.delete(g) }).then(() => chan?.postMessage([...list.map(r => r.id), ...gone])).catch(() => say('This device is out of storage space. Your last change was not saved.', { tone: 'error' }))
+// Each change is first noted in instant storage, then written to the database. If the app is closed in between, load() finishes the job.
+const NOTE = 'unsaved:'; let notes = 0
+const write = async (list: Row[], gone: string[] = []): Promise<boolean> => {
+  const k = `${NOTE}${Date.now()}:${notes++}:${Math.random().toString(36).slice(2, 7)}`; let noted = false
+  try { const t = JSON.stringify({ list, gone }); if (t.length < 1_000_000) { localStorage.setItem(k, t); noted = true } } catch { /* full or blocked: the database write below still happens */ }
+  try { await run('records', 'readwrite', o => { for (const r of list) o.put(r); for (const g of gone) o.delete(g) }); if (noted) localStorage.removeItem(k); chan?.postMessage([...list.map(r => r.id), ...gone]); return true } catch { say('This device is out of storage space. Your last change was not saved.', { tone: 'error' }); return false }
+}
+const finishWrites = async () => {
+  const ks = Object.keys(localStorage).filter(k => k.startsWith(NOTE)).sort((a, b) => { const [x, y] = [a, b].map(k => k.split(':').slice(1, 3).map(Number)); return x[0] - y[0] || x[1] - y[1] })
+  for (const k of ks) { const t = localStorage.getItem(k); if (!t) continue; try { const { list, gone } = JSON.parse(t) as { list: Row[]; gone: string[] }; await run('records', 'readwrite', o => { for (const r of list) o.put(r); for (const g of gone) o.delete(g) }) } catch { continue } localStorage.removeItem(k) }
+}
 function set(id: string, rec: AnyRec | null, out: Row[], gone: string[]) {
   const old = rows.get(id)
   if (!rec) { // undoing something new
@@ -83,10 +93,11 @@ export function redo() { const s = redoStack.pop(); if (!s) return; undoStack.pu
 export const setPrefs = (p: Partial<SettingsRec>, label = '') => change(label, t => t.patch<SettingsRec>('settings', p), { quiet: !label })
 
 /** Used by sync: saves versions that came from the server. */
-export function apply(list: Row[]) { if (!list.length) return; for (const r of list) rows.set(r.id, r); void write(list); bump() }
+export function apply(list: Row[]): Promise<boolean> { if (!list.length) return Promise.resolve(true); for (const r of list) rows.set(r.id, r); const w = write(list); bump(); return w }
 export const purge = (ids: string[]) => { const out: Row[] = [], gone: string[] = []; for (const id of ids) { const r = rows.get(id); if (!r) continue; if (r.seq) { const n: Row = { id, seq: r.seq, dirty: 1, base: undefined, rec: { id, type: r.rec.type, created: r.rec.created, updated: Date.now(), deleted: 1 } as AnyRec }; rows.set(id, n); out.push(n) } else { rows.delete(id); gone.push(id) } } void write(out, gone); bump(); onChange() }
 
 export async function load() {
+  await finishWrites()
   for (const r of await allOf<Row>('records')) rows.set(r.id, r)
   for (const e of await allOf<ExtCal>('ext')) ext.set(e.id, e)
   clock = local(Date.now(), data.settings.tz); bump()

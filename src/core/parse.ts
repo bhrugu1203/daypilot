@@ -171,7 +171,7 @@ export function parse(input: string, now: { date: ISODate; min: number }): Parse
   if (has(/^\s*(?:find(?: me)?|when (?:can|do) i have|schedule)\b.*(?:time|\d+(?:\.\d+)? ?(?:h|hour|min)|an hour)/i) && out.dur) out.kind = 'find'
   else if (has(/\b(?:someday|one day|bucket list)\b/i)) { out.kind = 'someday'; take(/\b(?:someday|one day|bucket list:?)\b/i) }
   else if (has(/^note[: ]/i)) out.kind = 'note'
-  else if (has(/\b(?:get paid|paycheck|pay ?day|salary|wages|direct deposit|income|i(?:'ll)? (?:earn|receive|make)|reimburse(?:ment|d))\b/i) && !remind) out.kind = 'income'
+  else if (has(/^(?:i(?:'m| am| get| got)? )?paid\s+\$?[\d,.]+k?\b(?!.*\b(?:for|to)\b)|\b(?:get paid|paycheck|pay ?day|salary|wages|direct deposit|income|i(?:'ll)? (?:earn|receive|make)|reimburse(?:ment|d))\b/i) && !remind) out.kind = 'income'
   else if (trial && !remind) { out.kind = 'subscription'; out.trialEnd = out.by ?? out.date; out.date = out.trialEnd; delete out.by; out.rule ??= { freq: 'month' } }
   else if (!remind && (out.cents !== undefined && (has(/\bcharges? me\b|\bsubscri/i) || SUBS.test(text)) && !/\bbill\b/i.test(text))) out.kind = 'subscription'
   else if (out.cents !== undefined || (!remind && has(/\b(?:pay|bill)\b/i) && BILLS.test(text) && (out.rule || !has(/^pay\b.*\b(?:mom|dad|back)\b/i)) && (out.rule || out.date || out.by))) out.kind = remind && out.cents === undefined ? 'reminder' : 'bill'
@@ -196,7 +196,7 @@ export function parse(input: string, now: { date: ISODate; min: number }): Parse
   const lead = /^(?:please |can you |hey |note[: ]+|remind(?:er)?(?: me)?(?: to| about| that)?|don'?t (?:let me )?forget(?: to)?|remember to|i(?:'m| am) (?:going to|having)|i (?:need|have|want|got) (?:to )?|i(?:'ve| have) got (?:an? )?|add(?: an?)?(?: event| task| appointment)?|schedule|find(?: me)?|time (?:to|for)|to (?=\w)|my |have |an? (?=\w+ (?:appointment|meeting)))\s*/i
   for (let i = 0; i < 4 && lead.test(t) && t.replace(lead, '').trim(); i++) t = t.replace(lead, '')
   if (out.kind === 'bill' || out.kind === 'subscription') t = t.replace(/^(?:pay(?:ing)?(?: for| my| the)?|my)\s+/i, '').replace(/\b(?:charges? me|costs? me|costs?|(?:gets?|is|are) (?:charged|due)|will be)\b/gi, ' ').replace(/\b(?:free )?trial(?: ends?| expires?| is up)?\b/i, ' ').replace(/\bsubscription\b/i, x => t.split(' ').length > 1 ? ' ' : x)
-  if (out.kind === 'income') t = /pay|earn|make|salary|wage/i.test(t) && !/from /i.test(t) ? 'Paycheck' : t.replace(/\b(?:i )?(?:get paid|receive|paycheck)\b/i, ' ')
+  if (out.kind === 'income') t = /pay|paid|earn|make|salary|wage/i.test(t) && !/from /i.test(t) ? 'Paycheck' : t.replace(/\b(?:i )?(?:get paid|receive|paycheck)\b/i, ' ')
   if (out.kind === 'deadline') t = t.replace(/\b(?:is |are )?(?:due|deadline)\b/i, ' ')
   if (out.kind === 'habit') t = t.replace(/^habit[: ]+/i, '')
   const tail = /\s*(?:\b(?:on|at|by|for|from|to|in|the|of|is|are|and|every|each|starting|until|before|due|a|an)|[,.;:–-])\s*$/i

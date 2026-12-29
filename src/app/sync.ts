@@ -51,8 +51,8 @@ export async function run(): Promise<void> {
       const res = await api<{ accepted: { id: string; seq: number }[]; conflicts: SRow[]; rows: SRow[]; cursor: number; more: boolean }>('POST', 'sync', { cursor, changes: batch.map(strip) })
       const out: Row[] = []
       for (const a of res.accepted) { const cur = rows.get(a.id), s = sent.get(a.id)!; if (!cur) continue; out.push(cur === s ? { id: a.id, rec: cur.rec, seq: a.seq } : { ...cur, seq: a.seq, dirty: 1, base: s.rec }) } // edited again while it was sending
-      apply(out)
-      incoming(res.conflicts); incoming(res.rows)
+      const kept = [apply(out), incoming(res.conflicts), incoming(res.rows)]
+      if ((await Promise.all(kept)).includes(false)) throw new ApiError(0, 'This device is out of storage space.', 'storage') // the bookmark only moves once the items are safely stored
       cursor = res.cursor; await setMeta('cursor', cursor)
       if (!res.more && !dirty().length) break
     }
@@ -67,7 +67,7 @@ export async function run(): Promise<void> {
 }
 const NOTE = new Set(['event', 'task', 'payment', 'admin', 'goal', 'note'])
 /** Takes in server versions. If this device also has unsaved edits, both sets of edits are kept. */
-export function incoming(list: SRow[]) {
+export function incoming(list: SRow[]): Promise<boolean> {
   const out: Row[] = []
   for (const s of list) {
     const cur = rows.get(s.id), theirs = JSON.parse(s.data) as AnyRec
@@ -81,14 +81,14 @@ export function incoming(list: SRow[]) {
     if (cur.base && NOTE.has(rec.type)) for (const c of m.clashes) { const t = Date.now(), id = `cf:${s.id}:${c.field}:${t}`; out.push({ id, seq: 0, dirty: 1, rec: { id, type: 'conflict', created: t, updated: t, rid: s.id, field: c.field, kept: c.kept, other: c.other, title: (rec as any).title ?? (rec as any).name ?? '' } as ConflictRec }) }
   }
   if (out.some(r => r.rec.type === 'conflict')) say('The same item was changed on two devices. Both versions were kept.', {})
-  apply(out)
+  return apply(out)
 }
 const sorted = (o: any): any => { const { updated: _u, ...r } = o; return Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined).sort(([a], [b]) => a < b ? -1 : 1)) }
 
 let pubTimer: ReturnType<typeof setTimeout> | undefined
 /** Sends the reminder schedule and the private feeds, only when something in them changed. */
-async function publish() {
-  clearTimeout(pubTimer); pubTimer = setTimeout(async () => {
+function publish() { clearTimeout(pubTimer); pubTimer = setTimeout(() => void upload(), 1200) }
+async function upload() {
     if (sync.status !== 'saved') return
     try {
       const list = reminders(data, Date.now()), day = now().date, h = hash(JSON.stringify(list)) + day
@@ -96,9 +96,8 @@ async function publish() {
       for (const [k, on, f] of [['ics', data.settings.feedToken, feedText], ['widget', data.settings.widgetToken, widgetText]] as const) if (on) { const t = f(data), x = hash(t) + on.slice(0, 6); if (x !== await getMeta('feed:' + k)) { await api('PUT', 'feeds/' + k, t); await setMeta('feed:' + k, x) } }
     } catch (e) { if ((e as ApiError).code === 'stale') queue(500) }
     void refreshCalendars()
-  }, 1200)
 }
-export const republish = async () => { await setMeta('remHash', undefined); await setMeta('feed:ics', undefined); await setMeta('feed:widget', undefined); queue(0) }
+export const republish = async () => { await setMeta('remHash', undefined); await setMeta('feed:ics', undefined); await setMeta('feed:widget', undefined); await run(); for (let i = 0; i < 40 && sync.status !== 'saved'; i++) await new Promise(r => setTimeout(r, 150)); clearTimeout(pubTimer); await upload() }
 
 export async function refreshCalendars(force = false) {
   if (!signedIn() || sync.status === 'offline') return

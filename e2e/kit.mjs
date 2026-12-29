@@ -3,13 +3,19 @@ import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { chromium, webkit, devices } from 'playwright'
 import { seed } from './seed.mjs'
-export const PORT = 8791, URL0 = `http://localhost:${PORT}`, CODE = 'TEST-TEST-TEST'
-export async function server(state = 'e2e/.state') {
+export const PORT = +(process.env.PORT || 8791), URL0 = `http://localhost:${PORT}`, CODE = 'TEST-TEST-TEST'
+export async function server(state = `e2e/.state/${PORT}`) {
   rmSync(state, { recursive: true, force: true }); mkdirSync('e2e/shots', { recursive: true })
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'daypilot', '--local', '--persist-to', state], { stdio: 'pipe', env: { ...process.env, CI: '1' } })
-  const p = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--persist-to', state, '--test-scheduled', '--show-interactive-dev-session=false'], { stdio: 'pipe', detached: true, env: { ...process.env, CI: '1' } }); let log = ''
-  p.stdout.on('data', d => log += d); p.stderr.on('data', d => log += d)
-  for (let i = 0; i < 120; i++) { try { if ((await fetch(URL0 + '/api/state')).ok) return { log: () => log, stop: () => { try { process.kill(-p.pid) } catch { /* already stopped */ } } } } catch { /* still starting */ } await new Promise(r => setTimeout(r, 250)) }
+  let log = '', p
+  const kill = () => new Promise(r => { if (!p || p.exitCode !== null) return r(); p.once('exit', r); try { process.kill(-p.pid) } catch { r() } })
+  const run = async () => {
+    p = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--inspector-port', String(PORT + 1000), '--persist-to', state, '--test-scheduled', '--show-interactive-dev-session=false'], { stdio: 'pipe', detached: true, env: { ...process.env, CI: '1' } })
+    p.stdout.on('data', d => log += d); p.stderr.on('data', d => log += d)
+    for (let i = 0; i < 120; i++) { try { if ((await fetch(URL0 + '/api/state')).ok) return true } catch { /* still starting */ } await new Promise(r => setTimeout(r, 250)) }
+  }
+  // pause and resume really stop the server, so "offline" is tested the hard way.
+  if (await run()) return { log: () => log, stop: kill, pause: kill, resume: run }
   throw new Error('Server did not start\n' + log)
 }
 export const VIEW = {
@@ -19,7 +25,7 @@ export const VIEW = {
 export const engines = { webkit, chromium }
 /** Opens a page and records every error it reports. */
 export async function open(browser, view, o = {}) {
-  const ctx = await browser.newContext({ ...VIEW[view], ...o }), p = await ctx.newPage(), errors = []
+  const ctx = await browser.newContext({ ...VIEW[view], ...o }), p = (ctx.setDefaultTimeout(8000), await ctx.newPage()), errors = []
   p.on('pageerror', e => errors.push(String(e.message))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET|network connection/i.test(m.text())) errors.push(m.text()) })
   p.on('dialog', d => d.accept()); await p.goto(o.url || URL0); await p.waitForSelector('.app'); return { ctx, p, errors }
 }

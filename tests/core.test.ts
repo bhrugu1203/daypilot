@@ -33,6 +33,7 @@ describe('typed entries from the specification', () => {
     ['Pay rent $1200 on the first of every month', { kind: 'bill', title: 'Rent', cents: 120000, date: '2027-01-01', rule: { freq: 'month', byMonthDay: [1] }, cat: 'cat:housing' }],
     ['Netflix charges me $16.99 on the 15th', { kind: 'subscription', title: 'Netflix', cents: 1699, date: '2027-01-15', rule: { freq: 'month', byMonthDay: [15] } }],
     ['Remind me to cancel Amazon Prime next Friday', { kind: 'reminder', title: 'Cancel Amazon Prime', date: '2027-01-08' }],
+    ['Paid $1,800 every other Friday', { kind: 'income', title: 'Paycheck', cents: 180000, rule: { freq: 'week', interval: 2, byDay: [5] } }],
     ['I get paid $1500 every other Thursday', { kind: 'income', title: 'Paycheck', cents: 150000, date: '2026-12-31', rule: { freq: 'week', interval: 2, byDay: [4] } }],
     ['Gym Monday Wednesday and Friday at 6pm', { kind: 'event', title: 'Gym', date: '2026-12-30', start: '18:00', rule: { freq: 'week', byDay: [1, 3, 5] } }],
     ['Study for 2 hours every Saturday', { kind: 'task', title: 'Study', dur: 120, date: '2027-01-02', rule: { freq: 'week', byDay: [6] } }],

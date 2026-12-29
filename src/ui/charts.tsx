@@ -3,7 +3,7 @@ import { fmtDate, mon, Y } from '../core/dates'
 import { fmt } from '../core/money'
 import { cx, hide } from './kit'
 const nice = (n: number) => { if (n <= 0) return 100; const p = 10 ** Math.floor(Math.log10(n)), k = n / p; return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 2.5 ? 2.5 : k <= 5 ? 5 : 10) * p }
-const tick = (c: number, cur: string) => hide() ? '•••' : Math.abs(c) >= 1e6 ? `${c < 0 ? '-' : ''}$${+(Math.abs(c) / 1e5).toFixed(1)}K` : fmt(c, cur, false, true)
+const tick = (c: number, cur: string) => hide() ? '•••' : Math.abs(c) >= 1e5 ? `${c < 0 ? '-' : ''}$${+(Math.abs(c) / 1e5).toFixed(1)}K` : fmt(c, cur, false, true)
 type M = { month: string; in: number; out: number }
 export function MonthBars({ data, cur }: { data: M[]; cur: string }) {
   const [at, setAt] = useState(-1), W = 600, H = 200, L = 54, B = 24, T = 12, top = nice(Math.max(1, ...data.flatMap(d => [d.in, d.out]))), y = (v: number) => T + (H - T - B) * (1 - v / top), w = (W - L) / data.length, bw = Math.min(22, w * .32), h = data[at]

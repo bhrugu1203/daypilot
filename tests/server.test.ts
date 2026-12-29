@@ -89,7 +89,7 @@ describe('reminders', () => {
     const hk = async (s: Uint8Array, k: Uint8Array, info: Uint8Array, n: number) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: s, info } as any, await crypto.subtle.importKey('raw', k as any, 'HKDF', false, ['deriveBits']), n * 8))
     const sec = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', pub, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, ua.privateKey, 256)), ikm = await hk(auth, sec, new Uint8Array([...te.encode('WebPush: info\0'), ...raw, ...pub]), 32)
     const key = await crypto.subtle.importKey('raw', await hk(salt, ikm, te.encode('Content-Encoding: aes128gcm\0'), 16) as any, 'AES-GCM', false, ['decrypt']), out = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: await hk(salt, ikm, te.encode('Content-Encoding: nonce\0'), 12) as any }, key, ct))
-    expect(out.at(-1)).toBe(2); expect(JSON.parse(new TextDecoder().decode(out.slice(0, -1)))).toMatchObject({ web_push: 8030, notification: { title: 'Dentist', navigate: O + '/' } }); expect(hd.authorization).toMatch(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=/)
+    expect(out.at(-1)).toBe(2); expect(JSON.parse(new TextDecoder().decode(out.slice(0, -1)))).toMatchObject({ web_push: 8030, notification: { title: 'Dentist', navigate: O + '/?rem=Dentist' } }); expect(hd.authorization).toMatch(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=/)
   })
   it('matches the official encryption example (RFC 8291)', async () => {
     const pub = unb64u('BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'), jwk = { kty: 'EC', crv: 'P-256', x: b64u(pub.slice(1, 33)), y: b64u(pub.slice(33)) }, al = { name: 'ECDH', namedCurve: 'P-256' }
