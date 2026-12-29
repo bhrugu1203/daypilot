@@ -1,0 +1,38 @@
+-- DayPilot database. Every row that belongs to a person carries user_id, and every query filters by it.
+CREATE TABLE users (
+  id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, salt TEXT NOT NULL,
+  auth TEXT NOT NULL, recovery TEXT NOT NULL, seq INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
+);
+CREATE TABLE sessions (
+  hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX sessions_user ON sessions(user_id);
+CREATE TABLE records (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, type TEXT NOT NULL,
+  data TEXT NOT NULL, seq INTEGER NOT NULL, updated INTEGER NOT NULL, deleted INTEGER, PRIMARY KEY (user_id, id)
+) WITHOUT ROWID;
+CREATE INDEX records_seq ON records(user_id, seq);
+CREATE TABLE devices (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, kind TEXT NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, origin TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, last_ok INTEGER, last_error TEXT
+);
+CREATE INDEX devices_user ON devices(user_id);
+CREATE TABLE reminders (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, fire_at INTEGER NOT NULL, next_at INTEGER NOT NULL,
+  title TEXT NOT NULL, body TEXT NOT NULL, url TEXT NOT NULL, target TEXT NOT NULL, ref TEXT NOT NULL, occ TEXT NOT NULL, kind TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER, sent_to TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (user_id, key)
+) WITHOUT ROWID;
+CREATE INDEX reminders_due ON reminders(status, next_at);
+CREATE TABLE feeds (
+  hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, UNIQUE (user_id, kind)
+) WITHOUT ROWID;
+CREATE TABLE passkeys (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, spki TEXT NOT NULL,
+  counter INTEGER NOT NULL DEFAULT 0, name TEXT NOT NULL, created INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE challenges (value TEXT PRIMARY KEY, user_id TEXT, expires INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE attempts (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset INTEGER NOT NULL) WITHOUT ROWID;

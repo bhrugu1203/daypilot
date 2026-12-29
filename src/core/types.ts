@@ -79,7 +79,7 @@ export interface SettingsRec extends Base {
   morning: Brief; evening: Brief; weekly: Brief & { dow: number }; monthly: Brief & { dom: number }
   briefParts: string[]; dash: string[]; dashHidden: string[]; hiddenFeatures: string[]; calView: string; showMoney: boolean; showTasks: boolean; showHolidays: boolean; showObservances: boolean
   startCents?: number; startDate?: ISODate; limits: Record<string, number>; rollover: boolean; methods: string[]
-  onboarded?: boolean; tipsDone: string[]; feedCats?: string[]; feedMoney?: boolean; feedToken?: string; widgetToken?: string; widgetMoney?: boolean; quickToken?: string
+  onboarded?: boolean; tipsDone: string[]; feedOff?: string[]; feedMoney?: boolean; feedAmounts?: boolean; feedTasks?: boolean; tzManual?: boolean; appName?: string; feedToken?: string; widgetToken?: string; widgetMoney?: boolean; quickToken?: string
   lastBackup?: number; lockMinutes: number
 }
 export type AnyRec = EventRec | TaskRec | PaymentRec | PayStatusRec | AdminRec | HabitRec | HabitLogRec | GoalRec | NoteRec | SomedayRec | CatRec | ListRec | TemplateRec | TxnRec | ImportRec | CalRec | RemStateRec | DismissRec | ConflictRec | SettingsRec
