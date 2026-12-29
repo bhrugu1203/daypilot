@@ -6,10 +6,10 @@ import { fmt } from '../core/money'
 import { open as isOpen, payOccs } from '../core/pay'
 import { blockOn, freeMin, load } from '../core/plan'
 import type { TaskRec } from '../core/types'
-import { finishTask, logHabit, openItem, openRec, setPay } from '../app/ops'
+import { finishTask, logHabit, moveTask, openItem, openRec, setPay } from '../app/ops'
 import { go, sheet } from '../app/nav'
 import { all, cat, catColor, data, extEvents, now, setPrefs } from '../app/store'
-import { Btn, Card, cvar, cx, Empty, hide, Ic, Sheet, Tick } from '../ui/kit'
+import { Btn, Card, cvar, cx, Empty, hide, Ic, Sheet, Swipe, Tick } from '../ui/kit'
 import type { SheetState } from '../app/nav'
 import { InsightRow } from './panels'
 import { SetupCard, SyncPill } from './shell'
@@ -17,7 +17,8 @@ export const DASHN: Record<string, string> = { next: 'Next up', know: 'Things yo
 const taskMeta = (t: TaskRec, today: string) => [t.due ? t.due < today ? `Overdue, was due ${rel(t.due, today)}` : `Due ${rel(t.due, today)}` : '', t.planTime ? fmtMin(mins(t.planTime), data.settings.h24) : '', t.est ? fmtDur(t.est) : '', t.checklist ? `${t.checklist.filter(c => c.done).length}/${t.checklist.length} steps` : ''].filter(Boolean).join(' · ')
 export function TaskRow({ t, drag }: { t: TaskRec; drag?: boolean }) {
   const today = now().date, late = !t.done && !!t.due && t.due < today
-  return <div className={cx('trow', t.done && 'isdone')} draggable={drag} onDragStart={e => { e.dataTransfer.setData('text/daypilot-task', t.id); e.dataTransfer.effectAllowed = 'move' }}><Tick on={!!t.done} color={catColor(t.cat)} label={`${t.done ? 'Reopen' : 'Finish'} ${t.title}`} set={() => finishTask(t.id)} /><button type="button" className="trow-b" onClick={() => openRec(t.id)}><b>{(t.priority || 0) >= 2 && !t.done && <i className={cx('pri', t.priority === 3 && 'hot')}><Ic n="flag" s={13} /><span className="sr">High priority</span></i>}{t.title}</b>{taskMeta(t, today) && <span className={cx(late && 'late')}>{taskMeta(t, today)}</span>}</button>{t.rule && <Ic n="repeat" s={14} />}</div>
+  const row = <div className={cx('trow', t.done && 'isdone')} draggable={drag} onDragStart={e => { e.dataTransfer.setData('text/daypilot-task', t.id); e.dataTransfer.effectAllowed = 'move' }}><Tick on={!!t.done} color={catColor(t.cat)} label={`${t.done ? 'Reopen' : 'Finish'} ${t.title}`} set={() => finishTask(t.id)} /><button type="button" className="trow-b" onClick={() => openRec(t.id)}><b>{(t.priority || 0) >= 2 && !t.done && <i className={cx('pri', t.priority === 3 && 'hot')}><Ic n="flag" s={13} /><span className="sr">High priority</span></i>}{t.title}</b>{taskMeta(t, today) && <span className={cx(late && 'late')}>{taskMeta(t, today)}</span>}</button>{t.rule && <Ic n="repeat" s={14} />}</div>
+  return t.done || drag ? row : <Swipe right={['Done', () => finishTask(t.id)]} left={['Tomorrow', () => moveTask(t.id, addDays(today, 1), undefined, true)]}>{row}</Swipe>
 }
 /** The day from waking up to going to bed, with a sun that moves through it. */
 export function Ribbon({ list, date }: { list: Item[]; date: string }) {
@@ -34,7 +35,7 @@ export function Timeline({ list, date, showFree }: { list: Item[]; date: string;
   const s = data.settings, n = now(), today = date === n.date, ad = list.filter(i => !on(i, date) && i.src !== 'payment'), t = list.map(i => ({ i, r: on(i, date) })).filter((x): x is { i: Item; r: [number, number] } => !!x.r)
   let shown = !today, last = today ? n.min : mins(s.wake)
   const line = <div className="nowline" key="now"><span>{fmtMin(n.min, s.h24)}</span><i /></div>
-  return <div className="tl">{ad.map(i => <button type="button" className={cx('tl-a', i.done && 'past', i.tentative && 'tent')} style={cvar(catColor(i.cat, i.color))} key={i.key} onClick={() => openItem(i)} disabled={i.src === 'holiday'}><Ic n={i.src === 'task' ? 'tasks' : i.src === 'holiday' ? 'flag' : i.src === 'admin' ? 'star' : 'sun'} s={14} />{i.title}{i.endDate > i.date && <small>until {fmtDate(i.endDate)}</small>}</button>)}
+  return <div className="tl">{ad.map(i => <button type="button" className={cx('tl-a', i.done && 'past', i.tentative && 'tent')} style={cvar(catColor(i.cat, i.color))} key={i.key} onClick={() => openItem(i)} disabled={i.src === 'holiday'}><Ic n={i.src === 'task' ? i.done ? 'checkc' : 'ring' : i.src === 'holiday' ? 'flag' : i.src === 'admin' ? 'star' : 'sun'} s={14} />{i.title}{i.endDate > i.date && <small>until {fmtDate(i.endDate)}</small>}</button>)}
     {t.map(({ i, r }) => { const past = i.done || (today && r[1] <= n.min), nl = !shown && r[0] > n.min; if (nl) shown = true; const gap = showFree && r[0] - last >= 45 && (!today || r[0] > n.min) ? r[0] - last : 0; last = Math.max(last, r[1])
       return <Fragment key={i.key}>{nl && line}{gap > 0 && <div className="gap">{fmtDur(gap)} free</div>}<button type="button" className={cx('tl-e', past && 'past', i.tentative && 'tent', today && r[0] <= n.min && r[1] > n.min && 'live')} style={cvar(catColor(i.cat, i.color))} onClick={() => openItem(i)}><span className="tl-t"><b>{fmtMin(r[0], s.h24)}</b><small>{i.src === 'task' ? 'Task' : fmtDur(r[1] - r[0])}</small></span><i className="bar" /><span className="tl-x"><b className={cx(i.done && 'struck')}>{i.title}</b><small>{[i.ev?.location, cat(i.cat)?.name, i.tentative && 'Not confirmed', i.ev?.travel && `Leave by ${fmtMin(r[0] - i.ev.travel, s.h24)}`].filter(Boolean).join(' · ')}</small></span></button></Fragment> })}
     {!shown && t.length > 0 && line}</div>

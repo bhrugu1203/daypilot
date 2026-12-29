@@ -38,6 +38,11 @@ export async function moveItem(i: Item, date: ISODate, s?: number, dur?: number)
 }
 const fmt12 = (m: number, h24: boolean) => { const h = Math.floor(m / 60) % 24, x = String(m % 60).padStart(2, '0'); return h24 ? `${h}:${x}` : `${h % 12 || 12}:${x} ${h < 12 ? 'AM' : 'PM'}` }
 
+/** Move a task to another day. A date you had already reached or passed moves with it, and a repeating task keeps its rhythm. */
+export function moveTask(id: string, date: ISODate, time?: string, keep = false) {
+  const t = get(id) as TaskRec, d = now().date, dl = !!t.due && !(t.due >= d && date <= t.due)
+  change(`${dl ? 'Now due' : 'Moved to'} ${rel(date, d)}`, x => x.patch<TaskRec>(id, dl ? { due: date, dueTime: keep ? t.dueTime : time, plan: undefined, planTime: undefined, ...(t.rule ? { anchor: t.anchor ?? t.due } : {}) } : { plan: date, planTime: time }))
+}
 /** Finished, paid or deleted things should not keep ringing. */
 export function finishTask(id: string) {
   const t = get(id) as TaskRec; if (!t) return

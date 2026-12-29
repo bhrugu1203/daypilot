@@ -13,11 +13,12 @@ if (vv) { const f = () => { const kb = Math.max(0, innerHeight - vv.height - vv.
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', async () => {
   try {
-    const had = !!navigator.serviceWorker.controller, reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }); let asked = false
-    const ready = () => { if (!reg.waiting || !had) return; say('A new version is ready', { act: { label: 'Update', run: () => { asked = true; reg.waiting?.postMessage('update') } } }) }
+    const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }); let asked = false
+    const ready = () => { if (!reg.waiting || !reg.active) return; // nothing is active yet on the very first visit
+      say('A new version is ready', { stay: true, act: { label: 'Update', run: () => { asked = true; reg.waiting?.postMessage('update') } } }) }
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (asked) location.reload() })
     reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') ready() }) })
-    ready(); document.addEventListener('visibilitychange', () => { if (!document.hidden) void reg.update().catch(() => {}) })
+    ready(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { ready(); void reg.update().catch(() => {}) } })
   } catch { /* the app still works online */ }
 })
 

@@ -19,7 +19,7 @@ You need your iPhone, your Mac and the setup code in `SETUP-CODE.txt` (in the Da
 ## 3. Put it on your iPhone (3 minutes)
 
 1. Open the same address in **Safari** on your iPhone.
-2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+2. Tap **Share**, then **Add to Home Screen**, then **Add**. In newer iOS versions, Share is behind the page button at the left of the address bar, and you may need to tap **View More** to find Add to Home Screen.
 3. Open DayPilot from the **new icon**, not from Safari. Tap **I already use DayPilot, sign me in**.
 4. Go to **Settings**, **Notifications**, turn them on and tap **Allow**. Then send a test and lock your phone to see it arrive.
 

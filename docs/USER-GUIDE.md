@@ -7,12 +7,14 @@ Press the plus button (or **N** on a Mac) and type it as you would say it. Check
 
 ## Calendar
 - Views: Day, 3 days, Week, Month, Year, Agenda, Long term. Swipe on iPhone. Press D, W, M or Y on a Mac.
+- Tap the month name at the top to jump to any date.
 - Drag an appointment to move it, or drag its lower edge to change its length. On iPhone hold it first.
 - Changing something that repeats asks: only this one, this and all later ones, or every one.
 - Something that repeats on the 29th, 30th or 31st lands on the last day of shorter months, unless you choose otherwise.
 - Made a mistake? Press **Undo**. Deleted items also wait in Settings, **Backups and deleted items**.
 
 ## Tasks
+- On iPhone, swipe a task **right** to finish it or **left** to move it to tomorrow. **Undo** puts it back.
 - A **flexible day** is when you would like to do it. A **deadline** is when it must be done. Deadlines are never moved for you.
 - **Plan my day** suggests times around your appointments. Nothing changes until you press **Use plan**.
 

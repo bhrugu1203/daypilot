@@ -45,10 +45,10 @@ export const useStore = () => useSyncExternalStore(f => { subs.add(f); return ()
 // ---- changes, undo ----
 interface Step { label: string; before: [string, AnyRec | null][]; after: [string, AnyRec | null][] }
 const undoStack: Step[] = [], redoStack: Step[] = []
-export interface Toast { id: number; text: string; undo?: boolean; tone?: 'error'; act?: { label: string; run: () => void } }
+export interface Toast { stay?: boolean; id: number; text: string; undo?: boolean; tone?: 'error'; act?: { label: string; run: () => void } }
 export const toast = { now: null as Toast | null, n: 0 }
 let toastTimer: ReturnType<typeof setTimeout>
-export function say(text: string, o: Partial<Toast> = {}) { toast.now = { id: ++toast.n, text, ...o }; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.now = null; bump() }, o.act || o.undo ? 7000 : 4000); bump() }
+export function say(text: string, o: Partial<Toast> = {}) { toast.now = { id: ++toast.n, text, ...o }; clearTimeout(toastTimer); if (!o.stay) toastTimer = setTimeout(() => { toast.now = null; bump() }, o.act || o.undo ? 7000 : 4000); bump() }
 export const hideToast = () => { toast.now = null; bump() }
 let onChange = () => {}
 export const whenChanged = (f: () => void) => { onChange = f }

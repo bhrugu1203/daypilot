@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { addDays, D, DAYS, dow, fmtDate, fmtDur } from '../core/dates'
 import { uid } from '../core/make'
 import { toCents } from '../core/money'
@@ -20,13 +20,19 @@ export function Btn({ children, icon, kind = '', onClick, label, disabled, type 
 export const Card = ({ children, title, act, className }: Kids & { title?: ReactNode; act?: ReactNode; className?: string }) => <section className={cx('card', className)}>{(title || act) && <header className="card-h"><h2>{title}</h2>{act}</header>}{children}</section>
 export const Empty = ({ icon, title, text, act }: { icon: string; title: string; text?: string; act?: ReactNode }) => <div className="empty"><span className="empty-i"><Ic n={icon} s={24} /></span><b>{title}</b>{text && <p>{text}</p>}{act}</div>
 export function Seg<T extends string | number>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
-  return <div className="seg" role="group" aria-label={label}>{options.map(([v, t]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{t}</button>)}</div>
+  const ref = useRef<HTMLDivElement>(null), fade = () => { const e = ref.current; if (e) { e.dataset.l = String(+(e.scrollLeft > 4)); e.dataset.r = String(+(e.scrollWidth - e.clientWidth - e.scrollLeft > 4)) } }
+  // On a narrow screen the choices scroll: keep the chosen one in sight and fade the edge that hides more.
+  useLayoutEffect(() => { const e = ref.current!, b = e.querySelector<HTMLElement>('[aria-pressed=true]'); if (b) e.scrollLeft = b.offsetLeft - e.offsetLeft - (e.clientWidth - b.offsetWidth) / 2; fade() }, [value, options.length])
+  useEffect(() => { const o = new ResizeObserver(fade); o.observe(ref.current!); return () => o.disconnect() }, [])
+  return <div className="seg" role="group" aria-label={label} ref={ref} onScroll={fade}>{options.map(([v, t]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{t}</button>)}</div>
 }
 export function Sheet({ id, title, children, foot, onClose, wide, save, dirty }: Kids & { id: number; title: string; foot?: ReactNode; onClose?: () => void; wide?: boolean; save?: { label?: string; run: () => void; off?: boolean }; dirty?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), tid = useId(), [sure, setSure] = useState(false)
   useLayoutEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); (d.querySelector<HTMLElement>('[data-af]') ?? d).focus(); return () => d.close() }, [])
   const close = () => { if (dirty && !sure) { setSure(true); return } onClose?.(); shut(id) }
-  return <dialog ref={ref} tabIndex={-1} className={cx('sheet', wide && 'wide')} aria-labelledby={tid} onCancel={e => { e.preventDefault(); close() }} onMouseDown={e => { if (e.target === ref.current) close() }}>
+  return <dialog ref={ref} tabIndex={-1} className={cx('sheet', wide && 'wide')} aria-labelledby={tid} onCancel={e => { e.preventDefault(); close() }} onMouseDown={e => { if (e.target !== ref.current) return
+    // While typing on a phone, a tap outside puts the keyboard away. The next one closes.
+    const a = document.activeElement; if (matchMedia('(pointer: coarse)').matches && a instanceof HTMLElement && a.matches('input,textarea') && ref.current!.contains(a)) { e.preventDefault(); a.blur(); return } close() }}>
     <form className="sheet-in" onSubmit={e => { e.preventDefault(); if (save && !save.off) save.run() }}>
       <header className="sheet-h"><button type="button" className="txt" onClick={close}>{save ? 'Cancel' : 'Close'}</button><h2 id={tid}>{title}</h2>{save ? <button className="txt strong" disabled={save.off}>{save.label || 'Save'}</button> : <span />}</header>
       {sure && <div className="warnbar" role="alert"><span>Leave without saving?</span><button type="button" className="txt danger" onClick={() => { onClose?.(); shut(id) }}>Discard</button><button type="button" className="txt strong" onClick={() => setSure(false)}>Keep editing</button></div>}
@@ -113,6 +119,16 @@ export function Links({ v = [], set, self }: { v?: string[]; set: (l: string[] |
   </div></div>
 }
 export const More = ({ children, label = 'More options', open }: Kids & { label?: string; open?: boolean }) => <details className="more" open={open}><summary>{label}<Ic n="down" s={17} /></summary>{children}</details>
+/** Swipe a row on a touch screen: right for one thing, left for another. */
+export function Swipe({ right, left, children }: Kids & { right?: [string, () => void]; left?: [string, () => void] }) {
+  const box = useRef<HTMLDivElement>(null), at = useRef<{ x: number; y: number; d: number; go?: boolean } | null>(null), last = useRef(0)
+  const put = (d: number, ease = false) => { const b = box.current; if (!b) return; const r = b.lastElementChild as HTMLElement; r.style.transition = ease ? 'transform .2s' : 'none'; r.style.transform = d ? `translateX(${d}px)` : ''; b.dataset.side = d > 0 ? 'r' : d < 0 ? 'l' : ''; b.dataset.on = String(Math.abs(d) >= 80) }
+  const end = (run: boolean) => { const a = at.current; at.current = null; if (!a?.go) return; last.current = Date.now(); const f = Math.abs(a.d) >= 80 && run ? a.d > 0 ? right : left : undefined; put(0, true); if (f) { localStorage.setItem('swiped', '1'); f[1]() } }
+  return <div className="swp" ref={box} onTouchStart={e => { const t = e.touches[0]; at.current = e.touches.length === 1 && t.clientX > 24 && t.clientX < innerWidth - 24 ? { x: t.clientX, y: t.clientY, d: 0 } : null }}
+    onTouchMove={e => { const a = at.current; if (!a) return; const x = e.touches[0].clientX - a.x, y = e.touches[0].clientY - a.y; if (!a.go) { if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) { at.current = null; return } if (Math.abs(x) < 10) return; a.go = true } a.d = (x > 0 ? right : left) ? Math.max(-150, Math.min(150, x)) : 0; put(a.d) }}
+    onTouchEnd={() => end(true)} onTouchCancel={() => end(false)} onClickCapture={e => { if (Date.now() - last.current < 400) { e.preventDefault(); e.stopPropagation() } }}>
+    {right && <span className="swp-r" aria-hidden="true"><Ic n="check" s={18} w={2.5} />{right[0]}</span>}{left && <span className="swp-l" aria-hidden="true">{left[0]}<Ic n="forward" s={18} /></span>}<div className="swp-in">{children}</div></div>
+}
 export const Tick = ({ on, set, label, color }: { on: boolean; set: () => void; label: string; color?: string }) => <button type="button" className="tickb" role="checkbox" aria-checked={on} aria-label={label} style={color ? cvar(color) : undefined} onClick={e => { e.stopPropagation(); set() }}><span>{on && <Ic n="check" s={14} w={3} />}</span></button>
 export const safeUrl = (u?: string) => { if (!u) return undefined; const x = /^[a-z]+:/i.test(u) ? u : 'https://' + u; try { return /^https?:$/.test(new URL(x).protocol) ? x : undefined } catch { return undefined } }
 export const Head = ({ title, sub, children, back }: Kids & { title: ReactNode; sub?: ReactNode; back?: () => void }) => <header className="head">{back && <Btn icon="back" label="Back" kind="ghost" onClick={back} />}<div className="head-t"><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className="head-a">{children}{!back && <Btn icon="more" kind="ghost phone" label="Menu" onClick={() => sheet('menu')} />}</div></header>

@@ -39,6 +39,17 @@ try {
     const B = await open(b, 'phone'), q = B.p; await btn(q, 'I already use DayPilot, sign me in').click(); await S(q).getByRole('button', { name: /forgot/i }).click(); await S(q).getByLabel('Username').fill('sam'); await S(q).getByLabel(/recovery code/i).fill(code); await S(q).getByLabel(/password/i).fill('second password here'); await btn(S(q), 'Reset').click(); await wait(2500); ok('a recovery code sets a new password and signs in', (await recs(q)).some(r => r.title === 'Dentist'))
     await goTo(p, '/?go=settings'); await wait(1500); ok('the other device is asked to sign in again', await p.getByText(/sign in/i).count() > 0); ok('its data is still there', (await recs(p)).some(r => r.title === 'Dentist')); ok('no phone errors', !B.errors.length, B.errors.join('|'))
   })
+  await step('phone touches', async () => {
+    const T = await open(b, 'phone'), q = T.p; await fill(q); await goTo(q, '/?go=tasks')
+    const row = name => main(q).locator('.swp', { hasText: name }).first(), find = async name => (await recs(q)).find(r => r.type === 'task' && r.title === name)
+    const swipe = (name, by, down = 0) => row(name).evaluate((el, [by, down]) => { const fire = (type, x, y) => { const e = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : [{ clientX: x, clientY: y }] }); el.lastElementChild.dispatchEvent(e) }; fire('touchstart', 190, 300); for (let i = 1; i <= 6; i++) fire('touchmove', 190 + by * i / 6, 300 + down * i / 6); fire('touchend') }, [by, down])
+    const name = 'Buy groceries', was = await find(name); ok('the sample task is listed', !!was && await row(name).count() > 0)
+    await swipe(name, -50); await wait(300); ok('a short swipe does nothing', JSON.stringify(await find(name)) === JSON.stringify(was)); await swipe(name, 20, 120); await wait(300); ok('scrolling is not a swipe', JSON.stringify(await find(name)) === JSON.stringify(was))
+    await swipe(name, -130); await toast(q, /tomorrow/i); ok('swipe left moves it to tomorrow', (await find(name)).plan === day(1), (await find(name)).plan); await btn(q.locator('.toast'), 'Undo').click(); await wait(300); ok('Undo puts it back', (await find(name)).plan === was.plan)
+    await wait(400); await swipe(name, 130); await wait(400); ok('swipe right finishes it', !!(await find(name)).done); await btn(q.locator('.toast'), 'Undo').click(); await wait(300); ok('Undo reopens it', !(await find(name)).done)
+    await btn(q, 'Quick Add').first().click(); const f = S(q).getByLabel('What do you want to add?'); await f.fill('Half typed'); const tap = () => q.touchscreen.tap(180, 20); await tap(); await wait(400); ok('the first tap outside only hides the keyboard', await q.locator('dialog[open]').count() === 1 && await f.inputValue() === 'Half typed'); await tap(); await wait(500); ok('the next tap closes the panel', !await q.locator('dialog[open]').count())
+    await goTo(q, '/?go=calendar'); await main(q).getByLabel('Jump to a date').fill('2027-03-15'); await wait(300); ok('the month title jumps to a date', /March 2027|Mar/.test(await main(q).locator('h1').innerText())); ok('no phone errors after touches', !T.errors.length, T.errors.join('|'))
+  })
   ok('no page errors', !A.errors.length, [...new Set(A.errors)].join(' | '))
   await step('thousands of items', async () => {
     const C = await open(b, 'phone'), q = C.p, l = [], now = Date.now(), stamp = { created: now, updated: now }

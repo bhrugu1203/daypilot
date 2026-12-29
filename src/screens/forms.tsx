@@ -6,7 +6,7 @@ import { fmt } from '../core/money'
 import { priceOn, payOccs, open as isOpen } from '../core/pay'
 import { findTime } from '../core/plan'
 import type { AdminRec, EventRec, GoalRec, HabitRec, NoteRec, PaymentRec, PayStatus, SomedayRec, TaskRec, TemplateRec } from '../core/types'
-import { copyEvent, duplicate, finishAdmin, finishTask, openRec, removeItem, saveEvent, setPay, stamp } from '../app/ops'
+import { copyEvent, duplicate, finishAdmin, finishTask, openRec, removeItem, saveEvent, setPay, stamp, moveTask } from '../app/ops'
 import { sheet, shut, type SheetState } from '../app/nav'
 import { all, change, data, extEvents, get, now } from '../app/store'
 import { Btn, CatPick, Checklist, Color, cx, DateIn, day, DaysPick, Dur, hide, Ic, Links, Money, More, Notes, Pick, Prio, Rems, Repeat, Row, RowBtn, Rows, safeUrl, Seg, Sheet, Switch, TimeIn, Title, Txt, useDraft } from '../ui/kit'
@@ -197,7 +197,7 @@ export function MoveSheet({ s }: P) {
   const len = ev?.start && ev.end ? diff(ev.date, ev.endDate) * 1440 + mins(ev.end) - mins(ev.start) : r.type === 'task' ? r.est || 30 : 60
   const free = findTime(items(data, t, addDays(t, 7), t, st.tz, { money: false, ext: extEvents() }).filter(i => i.id !== r.id), st, t, now().min, len, addDays(t, 7), 5)
   const move = async (date: string, time?: string) => {
-    if (r.type === 'task') change(`Moved to ${day(date, t)}`, x => x.patch<TaskRec>(r.id, r.due && !(r.due >= t && date <= r.due) ? { due: date, dueTime: time, plan: undefined, planTime: undefined } : { plan: date, planTime: time }))
+    if (r.type === 'task') moveTask(r.id, date, time)
     else if (ev) { const e = time ? mins(time) + len : 0; if (!await saveEvent(r as EventRec, s.p.occ || (r as EventRec).date, { ...ev, date, start: time, end: time ? hm(e) : undefined, allDay: !time, endDate: time ? addDays(date, Math.floor(e / 1440)) : addDays(date, spanDays(ev)), tz: time ? st.tz : undefined }, `Moved to ${day(date, t)}`)) return }
     else if (r.type === 'admin') change('Date moved', x => x.patch<AdminRec>(r.id, { date }))
     shut(s.id)
