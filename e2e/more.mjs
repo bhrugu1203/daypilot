@@ -1,4 +1,6 @@
 // Extra checks for features the walkthrough does not reach: node e2e/more.mjs [webkit|chromium]
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import { server, open, fill, engines, URL0, CODE } from './kit.mjs'
 import { day } from './seed.mjs'
 const eng = process.argv[2] || 'webkit', wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, n = 0
@@ -38,6 +40,13 @@ try {
     await goTo(p, '/?go=settings'); await btn(main(p), 'Account and sync', false).click(); await btn(main(p), 'Create your account', false).click(); await S(p).getByLabel('Username').fill('sam'); await S(p).getByLabel('Password').fill('first password here'); await S(p).getByLabel('Setup code').fill(CODE); await btn(S(p), 'Create').click(); await S(p).locator('.code').waitFor(); const code = await S(p).locator('.code').innerText(); await p.keyboard.press('Escape'); await wait(2500)
     const B = await open(b, 'phone'), q = B.p; await btn(q, 'I already use DayPilot, sign me in').click(); await S(q).getByRole('button', { name: /forgot/i }).click(); await S(q).getByLabel('Username').fill('sam'); await S(q).getByLabel(/recovery code/i).fill(code); await S(q).getByLabel(/password/i).fill('second password here'); await btn(S(q), 'Reset').click(); await wait(2500); ok('a recovery code sets a new password and signs in', (await recs(q)).some(r => r.title === 'Dentist'))
     await goTo(p, '/?go=settings'); await wait(1500); ok('the other device is asked to sign in again', await p.getByText(/sign in/i).count() > 0); ok('its data is still there', (await recs(p)).some(r => r.title === 'Dentist')); ok('no phone errors', !B.errors.length, B.errors.join('|'))
+  })
+  await step('safe updates', async () => {
+    let r = await fetch(URL0 + '/assets/old-file.css'); ok('a missing file is reported as missing', r.status === 404 && !/html/.test(r.headers.get('content-type')) && /no-store/.test(r.headers.get('cache-control')), r.status); r = await fetch(URL0 + '/some/old/page', { redirect: 'manual' }); ok('an unknown page goes home', r.status === 302 && r.headers.get('location') === '/', r.status)
+    const src = readFileSync('dist/sw.js', 'utf8'), html = readFileSync('dist/index.html', 'utf8')
+    const install = async (answer) => { const saved = [], on = {}; let done; runInNewContext(src, { self: { addEventListener: (k, f) => on[k] = f }, URL, Promise, Error, Request: class { constructor(u) { this.url = u } }, caches: { open: async () => ({ put: async f => saved.push(f) }) }, fetch: async q => answer(q.url) }); on.install({ waitUntil: x => done = x }); try { await done; return saved.length } catch { return saved.length ? 'partly saved' : 'refused' } }
+    const good = u => new Response(u === '/' ? html : 'x', { headers: { 'content-type': u === '/' ? 'text/html' : 'text/css' } })
+    ok('a complete update is saved', await install(good) > 5); ok('an old page with new files is refused', await install(u => u === '/' ? new Response('<html>old</html>') : good(u)) === 'refused'); ok('a page in place of a file is refused', await install(u => /css$/.test(u) ? new Response(html, { headers: { 'content-type': 'text/html' } }) : good(u)) === 'refused'); ok('a missing file is refused', await install(u => /css$/.test(u) ? new Response('', { status: 404 }) : good(u)) === 'refused')
   })
   await step('phone touches', async () => {
     const T = await open(b, 'phone'), q = T.p; await fill(q); await goTo(q, '/?go=tasks')

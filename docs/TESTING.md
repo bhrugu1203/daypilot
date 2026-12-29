@@ -1,12 +1,12 @@
 # Testing
 
-Last run: December 29, 2026, version 1.1.0.
+Last run: December 29, 2026, version 1.1.1.
 
 | Check | Result |
 | --- | --- |
 | Rules, server, merging, backups (`npm test`) | 139 of 139 passed |
 | Ten complete walkthroughs (`npm run e2e`) | 1,440 of 1,440 checks passed |
-| Extra features (`node e2e/more.mjs webkit`, then `chromium`) | 40 of 40 in each |
+| Extra features (`node e2e/more.mjs webkit`, then `chromium`) | 46 of 46 in each |
 
 Each walkthrough starts with an empty database on this Mac and drives the real app and server like a person would, with two devices: first launch, Quick Add, editing, repeats, every calendar view, tasks, bills, bank file import, account creation, sync both ways, working with the server switched off, the same item changed on two devices, the Apple Calendar link, widget data, Siri add, wrong passwords, strangers, screen lock, every main screen, backup, full deletion and restore. The ten runs vary the browser engine (Safari's WebKit and Chrome's Chromium), screen (iPhone SE size to a 1920-pixel display, portrait and landscape), light and dark, and reduced motion. Automatic accessibility checks (axe, WCAG AA) run on 11 screens per device.
 

@@ -1,6 +1,13 @@
 // Keeps DayPilot working with no internet, and shows reminders when it is closed.
 const NAME = 'daypilot-__VERSION__', FILES = '__FILES__'
-self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))))
+// Saves an update only when every file arrived and belongs to the same version. Otherwise the working copy stays and it tries again later.
+async function install() {
+  const got = await Promise.all(FILES.map(async f => { const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok || (f !== '/' && /text\/html/.test(r.headers.get('content-type') || ''))) throw new Error('Not ready: ' + f); return [f, r] }))
+  const page = await got.find(([f]) => f === '/')[1].clone().text()
+  if (!FILES.filter(f => f.startsWith('/assets/')).every(f => page.includes(f))) throw new Error('Not ready: mixed versions')
+  const c = await caches.open(NAME); await Promise.all(got.map(([f, r]) => c.put(f, r)))
+}
+self.addEventListener('install', e => e.waitUntil(install()))
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('daypilot-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())))
 self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting() })
 self.addEventListener('fetch', e => {

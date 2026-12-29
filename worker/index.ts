@@ -43,7 +43,8 @@ const app: ExportedHandler<Env> = {
     const url = new URL(req.url), p = url.pathname
     try {
       if (p.startsWith('/cal/')) return await calendar(req, env, p)
-      if (!p.startsWith('/api/')) return env.ASSETS.fetch(req)
+      // Real files are served before this code runs, so anything else does not exist: pages go home, files are honestly missing.
+      if (!p.startsWith('/api/')) return req.method === 'GET' && !/\.\w+$/.test(p) && p !== '/' ? new Response(null, { status: 302, headers: { location: '/', 'cache-control': 'no-store' } }) : new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store', 'content-type': 'text/plain' } })
       return await api(req, env, url, p.slice(5), ctx)
     } catch (e) {
       if (e instanceof Bad) return json({ error: e.message, code: e.code }, e.status)
